@@ -168,55 +168,83 @@
       letter-spacing: 1.5px;
     }
 
-    /* Tracker Steps Mobile Layout */
+    /* Tracker Steps Mobile Layout (Vertical Bar) */
     .tracker-steps {
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 24px;
       position: relative;
       margin: 25px 0;
     }
 
+    /* Background Track Line (Mobile) */
+    .tracker-steps::before {
+      content: '';
+      position: absolute;
+      top: 16px;
+      bottom: 16px;
+      left: 15px;
+      width: 4px;
+      background: var(--border-color);
+      border-radius: 2px;
+      z-index: 1;
+    }
+
+    /* Active Gold Progress Bar (Mobile) */
     .tracker-progress-line {
-      display: none;
+      position: absolute;
+      top: 16px;
+      left: 15px;
+      width: 4px;
+      height: 0%;
+      max-height: calc(100% - 32px);
+      background: var(--accent-gold);
+      border-radius: 2px;
+      z-index: 2;
+      transition: height 0.5s ease;
     }
 
     .step-item {
       display: flex;
       align-items: center;
-      gap: 15px;
+      gap: 16px;
       position: relative;
       z-index: 3;
     }
 
     .step-circle {
-      width: 32px;
-      height: 32px;
-      min-width: 32px;
-      min-height: 32px;
-      background: var(--bg-dark);
+      width: 34px;
+      height: 34px;
+      min-width: 34px;
+      min-height: 34px;
+      background: var(--card-bg);
       border: 2px solid var(--border-color);
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.75rem;
+      font-size: 0.78rem;
+      font-weight: 600;
       color: var(--text-muted);
       line-height: 1;
-      transition: all 0.3s;
+      transition: all 0.4s ease;
       flex-shrink: 0;
     }
 
-    .step-item.active .step-circle {
+    /* Passed Steps (Solid Gold on Top of Bar) */
+    .step-item.completed .step-circle {
       border-color: var(--accent-gold);
       background: var(--accent-gold);
       color: #000;
     }
 
-    .step-item.completed .step-circle {
+    /* Current Active Step (Highlighted Gold with Glow) */
+    .step-item.active .step-circle {
       border-color: var(--accent-gold);
-      color: var(--accent-gold);
-      background: rgba(212, 175, 55, 0.15);
+      background: var(--accent-gold);
+      color: #000;
+      box-shadow: 0 0 12px rgba(212, 175, 55, 0.5);
+      transform: scale(1.08);
     }
 
     .step-title {
@@ -225,6 +253,7 @@
       letter-spacing: 1px;
       color: var(--text-muted);
       line-height: 1.2;
+      transition: color 0.3s ease;
     }
 
     .step-item.active .step-title {
@@ -270,7 +299,7 @@
       text-align: center;
     }
 
-    /* Tablet and Desktop Enhancements */
+    /* Tablet and Desktop Enhancements (Horizontal Bar) */
     @media (min-width: 601px) {
       body {
         padding: 40px 20px;
@@ -321,27 +350,27 @@
         justify-content: space-between;
         align-items: flex-start;
         margin: 40px 0;
+        gap: 0;
       }
 
+      /* Background Track Line (Desktop - spans center of step 1 to center of step 6) */
       .tracker-steps::before {
-        content: '';
-        position: absolute;
         top: 15px;
-        left: 0;
-        right: 0;
-        height: 2px;
-        background: var(--border-color);
-        z-index: 1;
+        bottom: auto;
+        left: 8.33%;
+        right: 8.33%;
+        width: auto;
+        height: 4px;
       }
 
+      /* Active Gold Progress Bar (Desktop) */
       .tracker-progress-line {
-        display: block;
-        position: absolute;
         top: 15px;
-        left: 0;
-        height: 2px;
-        background: var(--accent-gold);
-        z-index: 2;
+        left: 8.33%;
+        height: 4px;
+        width: 0%;
+        max-height: none;
+        max-width: 83.33%;
         transition: width 0.5s ease;
       }
 
@@ -360,6 +389,7 @@
 
       .step-title {
         font-size: 0.7rem;
+        padding: 0 4px;
       }
 
       .details-grid {
@@ -440,6 +470,7 @@
 
   <script>
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzOGZKUTzD_BR1XbU5tkJAlWkfyqR2iQeYr-k6_flz9es6yfutJoNSswNIPupPZLZYZ/exec";
+    let currentStage = 1;
 
     function handleKeyPress(e) {
       if (e.key === 'Enter') {
@@ -497,7 +528,8 @@
       
       document.getElementById('studioNote').innerText = data.note || "No specific notes at this time.";
 
-      updateTrackerVisuals(data.stage || 1);
+      currentStage = data.stage || 1;
+      updateTrackerVisuals(currentStage);
     }
 
     function updateTrackerVisuals(stage) {
@@ -516,12 +548,26 @@
         }
       }
 
-      const progressPercent = Math.min(Math.max(((stage - 1) / 5) * 100, 0), 100);
       const progressLine = document.getElementById('progressLine');
       if (progressLine) {
-        progressLine.style.width = `${progressPercent}%`;
+        const ratio = Math.min(Math.max((stage - 1) / 5, 0), 1);
+        const isDesktop = window.innerWidth >= 601;
+
+        if (isDesktop) {
+          progressLine.style.height = '4px';
+          progressLine.style.width = `${ratio * 83.33}%`;
+        } else {
+          progressLine.style.width = '4px';
+          progressLine.style.height = `calc(${ratio} * (100% - 32px))`;
+        }
       }
     }
+
+    window.addEventListener('resize', () => {
+      if (document.getElementById('statusCard').style.display === 'block') {
+        updateTrackerVisuals(currentStage);
+      }
+    });
   </script>
 </body>
 </html>
